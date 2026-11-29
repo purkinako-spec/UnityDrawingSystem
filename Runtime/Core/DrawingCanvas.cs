@@ -311,6 +311,8 @@ namespace DrawingSystem
             eraserSize = Mathf.Max(24f, defaultBrushSize * 2f);
 
             layerManager.OnLayersChanged += RefreshComposite;
+            layerManager.OnLayerRemoved += strokeRecorder.OnLayerRemoved;
+            layerManager.OnLayerMoved += strokeRecorder.OnLayerMoved;
 
             // UIまたはRendererにテクスチャを紐付け
             BindTargetTexture();
@@ -329,9 +331,9 @@ namespace DrawingSystem
 #else
                 targetRawImage = FindObjectOfType<RawImage>();
 #endif
-                BindTargetTexture();
-                RefreshComposite();
             }
+            BindTargetTexture();
+            RefreshComposite();
 
             // InputProvider を自動探索またはアタッチ
             var inputProvider = GetComponent<InputProviderBase>();
@@ -416,6 +418,11 @@ namespace DrawingSystem
             if (layerManager != null)
             {
                 layerManager.OnLayersChanged -= RefreshComposite;
+                if (strokeRecorder != null)
+                {
+                    layerManager.OnLayerRemoved -= strokeRecorder.OnLayerRemoved;
+                    layerManager.OnLayerMoved -= strokeRecorder.OnLayerMoved;
+                }
                 layerManager.Dispose();
             }
             brushEngine?.Dispose();
@@ -731,6 +738,9 @@ namespace DrawingSystem
         /// </summary>
         public void Undo()
         {
+            if (undoRedoManager == null) return;
+            if (isCurrentlyDrawingStroke) EndCurrentStroke();
+
             if (undoRedoManager.CanUndo)
             {
                 undoRedoManager.Undo();
@@ -742,6 +752,9 @@ namespace DrawingSystem
         /// </summary>
         public void Redo()
         {
+            if (undoRedoManager == null) return;
+            if (isCurrentlyDrawingStroke) EndCurrentStroke();
+
             if (undoRedoManager.CanRedo)
             {
                 undoRedoManager.Redo();
@@ -758,7 +771,7 @@ namespace DrawingSystem
             var strokes = strokeRecorder.GetAllStrokes();
             foreach (var stroke in strokes)
             {
-                if (stroke.LayerIndex >= layerManager.Layers.Count) continue;
+                if (stroke.LayerIndex < 0 || stroke.LayerIndex >= layerManager.Layers.Count) continue;
                 var layer = layerManager.Layers[stroke.LayerIndex];
                 if (layer == null || stroke.Points.Count == 0) continue;
 

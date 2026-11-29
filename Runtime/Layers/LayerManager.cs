@@ -17,6 +17,8 @@ namespace DrawingSystem.Layers
         private bool isDisposed;
 
         public event Action OnLayersChanged;
+        public event Action<int> OnLayerRemoved;
+        public event Action<int, int> OnLayerMoved;
 
         public IReadOnlyList<DrawingLayer> Layers => layers;
         public int ActiveLayerIndex => activeLayerIndex;
@@ -77,6 +79,7 @@ namespace DrawingSystem.Layers
                 activeLayerIndex = layers.Count - 1;
             }
 
+            OnLayerRemoved?.Invoke(index);
             OnLayersChanged?.Invoke();
             return true;
         }
@@ -99,6 +102,7 @@ namespace DrawingSystem.Layers
             layers.Insert(toIndex, item);
 
             activeLayerIndex = toIndex;
+            OnLayerMoved?.Invoke(fromIndex, toIndex);
             OnLayersChanged?.Invoke();
         }
 

@@ -66,7 +66,7 @@ namespace DrawingSystem
     /// of the layer texture so the operation can be reversed.
     /// StrokeRecorder のストローク履歴も同時に保存・復元します。
     /// </summary>
-    public class ClearLayerCommand : IDrawCommand
+    public class ClearLayerCommand : IDrawCommand, IDisposable
     {
         private readonly int _layerIndex;
         private readonly RenderTexture _layerTexture;
@@ -112,8 +112,8 @@ namespace DrawingSystem
                 RenderTexture.active = previous;
             }
 
-            // StrokeRecorder のストロークもクリア（再描画がストロークを参照しないように）
-            _recorder?.Clear();
+            // 対象レイヤーのストロークのみをクリア（他のレイヤーのストロークは保持する）
+            _recorder?.RemoveStrokesForLayer(_layerIndex);
 
             _onRender?.Invoke();
         }
@@ -200,6 +200,15 @@ namespace DrawingSystem
                 _recorder.AddStrokeData(s);
             }
         }
+
+        public void Dispose()
+        {
+            if (_snapshot != null)
+            {
+                UnityEngine.Object.Destroy(_snapshot);
+                _snapshot = null;
+            }
+        }
     }
 
     /// <summary>
@@ -257,7 +266,7 @@ namespace DrawingSystem
 
             cmd.Execute();
             _undoStack.Push(cmd);
-            _redoStack.Clear();
+            DisposeStack(_redoStack);
 
             EnforceHistoryLimit();
             OnStateChanged?.Invoke();
@@ -276,7 +285,7 @@ namespace DrawingSystem
             }
 
             _undoStack.Push(cmd);
-            _redoStack.Clear();
+            DisposeStack(_redoStack);
 
             EnforceHistoryLimit();
             OnStateChanged?.Invoke();
@@ -323,9 +332,20 @@ namespace DrawingSystem
         /// </summary>
         public void Clear()
         {
-            _undoStack.Clear();
-            _redoStack.Clear();
+            DisposeStack(_undoStack);
+            DisposeStack(_redoStack);
             OnStateChanged?.Invoke();
+        }
+
+        private static void DisposeStack(Stack<IDrawCommand> stack)
+        {
+            while (stack.Count > 0)
+            {
+                if (stack.Pop() is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+            }
         }
 
         /// <summary>
@@ -346,6 +366,13 @@ namespace DrawingSystem
             // commands[0] is the most recent (top of stack).
             // Keep only the first MaxHistorySize entries.
             int keepCount = Mathf.Min(_maxHistorySize, commands.Length);
+            for (int i = keepCount; i < commands.Length; i++)
+            {
+                if (commands[i] is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+            }
             for (int i = keepCount - 1; i >= 0; i--)
             {
                 _undoStack.Push(commands[i]);

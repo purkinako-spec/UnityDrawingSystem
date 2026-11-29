@@ -152,5 +152,57 @@ namespace DrawingSystem
             _currentStroke = null;
             _strokes.Clear();
         }
+
+        /// <summary>
+        /// Removes all recorded strokes belonging to the specified layer.
+        /// </summary>
+        /// <param name="layerIndex">The layer index whose strokes should be removed.</param>
+        public void RemoveStrokesForLayer(int layerIndex)
+        {
+            _strokes.RemoveAll(s => s.LayerIndex == layerIndex);
+        }
+
+        /// <summary>
+        /// Updates stroke layer indices after a layer is removed.
+        /// </summary>
+        /// <param name="removedIndex">The index of the removed layer.</param>
+        public void OnLayerRemoved(int removedIndex)
+        {
+            _strokes.RemoveAll(s => s.LayerIndex == removedIndex);
+            for (int i = 0; i < _strokes.Count; i++)
+            {
+                if (_strokes[i].LayerIndex > removedIndex)
+                {
+                    _strokes[i].LayerIndex--;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Updates stroke layer indices after a layer is moved.
+        /// </summary>
+        /// <param name="fromIndex">Original layer index.</param>
+        /// <param name="toIndex">New layer index.</param>
+        public void OnLayerMoved(int fromIndex, int toIndex)
+        {
+            if (fromIndex == toIndex) return;
+
+            for (int i = 0; i < _strokes.Count; i++)
+            {
+                int idx = _strokes[i].LayerIndex;
+                if (idx == fromIndex)
+                {
+                    _strokes[i].LayerIndex = toIndex;
+                }
+                else if (fromIndex < toIndex && idx > fromIndex && idx <= toIndex)
+                {
+                    _strokes[i].LayerIndex--;
+                }
+                else if (fromIndex > toIndex && idx >= toIndex && idx < fromIndex)
+                {
+                    _strokes[i].LayerIndex++;
+                }
+            }
+        }
     }
 }
