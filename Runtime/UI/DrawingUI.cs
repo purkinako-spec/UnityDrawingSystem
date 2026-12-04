@@ -20,6 +20,7 @@ namespace DrawingSystem.UI
         [SerializeField] private Button undoButton;
         [SerializeField] private Button redoButton;
         [SerializeField] private Toggle eraserToggle;
+        [SerializeField] private Toggle eyedropperToggle;
         [SerializeField] private Slider brushSizeSlider;
         [SerializeField] private Text brushSizeText;
 
@@ -64,6 +65,13 @@ namespace DrawingSystem.UI
             {
                 eraserToggle.onValueChanged.AddListener(val => targetCanvas.IsEraserMode = val);
             }
+
+            // スポイト
+            if (eyedropperToggle != null)
+            {
+                eyedropperToggle.onValueChanged.AddListener(val => targetCanvas.IsEyedropperMode = val);
+            }
+            targetCanvas.OnToolModeChanged += HandleToolModeChanged;
 
             // ブラシサイズ
             if (brushSizeSlider != null)
@@ -132,6 +140,23 @@ namespace DrawingSystem.UI
             {
                 heatmapDisplay.gameObject.SetActive(true);
                 heatmapDisplay.texture = result.Heatmap;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (targetCanvas != null)
+            {
+                targetCanvas.OnToolModeChanged -= HandleToolModeChanged;
+                targetCanvas.OnScoreEvaluated -= HandleScoreEvaluated;
+            }
+        }
+
+        private void HandleToolModeChanged(bool isEraser, float size)
+        {
+            if (eyedropperToggle != null)
+            {
+                eyedropperToggle.SetIsOnWithoutNotify(targetCanvas.IsEyedropperMode);
             }
         }
 

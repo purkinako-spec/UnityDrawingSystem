@@ -463,6 +463,8 @@ namespace DrawingSystem
                 // スポイトモード: キャンバス内外から色を取得して自動OFF
                 if (isEyedropperMode)
                 {
+                    isEyedropperMode = false;
+                    isPointerPressed = false;
                     if (TryGetUVCoordinates(input.Position, out Vector2 eyeUV))
                     {
                         ApplyPickedColor(PickColorAtUV(eyeUV));
@@ -471,8 +473,6 @@ namespace DrawingSystem
                     {
                         StartCoroutine(PickColorFromScreenCoroutine(input.Position));
                     }
-                    isEyedropperMode = false;
-                    isPointerPressed = false;
                     return;
                 }
 
